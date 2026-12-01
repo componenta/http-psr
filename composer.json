@@ -8,6 +8,7 @@
         "componenta/config": "^3.0 || ^4.0",
         "nyholm/psr7-server": "^1.1",
         "psr/container": "^2.0",
+        "psr/http-factory": "^1.0",
         "psr/http-message": "^2.0"
     },
     "autoload": {
@@ -29,6 +30,10 @@
     },
     "require-dev": {
         "componenta/di": "^5.0 || ^6.0",
+        "componenta/http-psr-diactoros": "^1.2",
+        "componenta/http-psr-guzzle": "^1.2",
+        "componenta/http-psr-nyholm": "^1.2",
+        "componenta/http-psr-slim": "^1.2",
         "nyholm/psr7": "^1.8",
         "pestphp/pest": "^4.0"
     },

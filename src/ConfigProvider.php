@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Componenta\Http;
 
+use Componenta\Http\Internal\ServerRequestFactories;
 use Nyholm\Psr7Server\ServerRequestCreator;
 use Nyholm\Psr7Server\ServerRequestCreatorInterface;
 use Psr\Container\ContainerInterface;
@@ -18,9 +19,14 @@ class ConfigProvider extends \Componenta\Config\ConfigProvider
     {
         return [
             ServerRequestCreatorInterface::class => static function (ContainerInterface $container): ServerRequestCreatorInterface {
-                return new ServerRequestCreator(
+                $factories = new ServerRequestFactories(
                     $container->get(ServerRequestFactoryInterface::class),
                     $container->get(UriFactoryInterface::class),
+                );
+
+                return new ServerRequestCreator(
+                    $factories,
+                    $factories,
                     $container->get(UploadedFileFactoryInterface::class),
                     $container->get(StreamFactoryInterface::class),
                 );
