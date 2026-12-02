@@ -21,6 +21,8 @@ composer require componenta/http-psr componenta/http-psr-nyholm
 
 Concrete integration packages provide those aliases.
 
+`fromGlobals()` reads headers through `getallheaders()` when available. It preserves header values such as `0` when it falls back to `$_SERVER`.
+
 ## Request-Aware Contracts
 
 `ServerRequestAwareInterface` declares a set-only property:

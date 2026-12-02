@@ -31,9 +31,9 @@
     "require-dev": {
         "componenta/di": "^5.0 || ^6.0",
         "componenta/http-psr-diactoros": "^1.2",
-        "componenta/http-psr-guzzle": "^1.2",
-        "componenta/http-psr-nyholm": "^1.2",
-        "componenta/http-psr-slim": "^1.2",
+        "componenta/http-psr-guzzle": "^2.0",
+        "componenta/http-psr-nyholm": "^2.0",
+        "componenta/http-psr-slim": "^2.0",
         "nyholm/psr7": "^1.8",
         "pestphp/pest": "^4.0"
     },

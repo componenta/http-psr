@@ -4,13 +4,14 @@ on:
   push:
     branches:
       - main
+      - 'audit/verified-*'
 
 permissions:
   contents: read
 
 jobs:
   verify:
-    if: startsWith(github.event.head_commit.message, 'Release v')
+    if: startsWith(github.ref, 'refs/heads/audit/verified-') || startsWith(github.event.head_commit.message, 'Release v')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -38,7 +39,7 @@ jobs:
           fi
 
   publish:
-    if: startsWith(github.event.head_commit.message, 'Release v')
+    if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v')
     needs: verify
     runs-on: ubuntu-latest
     permissions:

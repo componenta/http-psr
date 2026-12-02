@@ -50,6 +50,31 @@ it('creates incoming requests through the configured PSR factories', function ()
         ->and((string) $request->getBody())->toBe('name=Ada');
 });
 
+it('preserves string zero and header order in the server fallback', function (): void {
+    $composition = (new ConfigFactory())->create(
+        new Environment([]),
+        new ConfigProvider(),
+        new Componenta\Http\Psr7\Nyholm\ConfigProvider(),
+    );
+    $container = (new ContainerFactory())->create($composition->config, $composition->dependencies);
+    $creator = $container->get(ServerRequestCreatorInterface::class);
+
+    $headers = $creator::getHeadersFromServer([
+        'HTTP_X_ATTEMPT' => '1',
+        'REDIRECT_HTTP_X_REPORT_FORMAT' => 'csv',
+        'HTTP_X_RETRY_COUNT' => '0',
+        'HTTP_X_REPORT_FORMAT' => 'pdf',
+        'REDIRECT_HTTP_X_REPORT_CONTEXT' => 'outer-request',
+    ]);
+
+    expect($headers)->toBe([
+        'x-attempt' => '1',
+        'x-retry-count' => '0',
+        'x-report-format' => 'pdf',
+        'x-report-context' => 'outer-request',
+    ]);
+});
+
 it('builds an uploaded form request with the selected PSR-7 adapter', function (string $provider, string $requestClass, string $uriClass): void {
     $composition = (new ConfigFactory())->create(new Environment([]), new ConfigProvider(), new $provider());
     $container = (new ContainerFactory())->create($composition->config, $composition->dependencies);
@@ -120,3 +145,42 @@ it('builds an uploaded form request with the selected PSR-7 adapter', function (
         Componenta\Http\Psr7\Slim\ConfigProvider::class, Slim\Psr7\Request::class, Slim\Psr7\Uri::class,
     ],
 ]);
+
+it('builds a Slim request from explicit inputs independently of the current HTTP context', function (): void {
+    $composition = (new ConfigFactory())->create(
+        new Environment([]),
+        new ConfigProvider(),
+        new Componenta\Http\Psr7\Slim\ConfigProvider(),
+    );
+    $container = (new ContainerFactory())->create($composition->config, $composition->dependencies);
+    $creator = $container->get(ServerRequestCreatorInterface::class);
+    $server = [
+        'REQUEST_METHOD' => 'GET',
+        'REQUEST_URI' => '/reports',
+        'SERVER_NAME' => 'reports.example.test',
+        'SERVER_PORT' => '80',
+        'SERVER_PROTOCOL' => 'HTTP/1.1',
+    ];
+
+    $previousServer = $_SERVER;
+    try {
+        $_SERVER['HTTP_X_REPORT_FORMAT'] = 'csv';
+        $_SERVER['HTTP_X_REPORT_CONTEXT'] = 'outer-request';
+        $_SERVER['HTTP_COOKIE'] = 'theme=dark';
+        $request = $creator->fromArrays(
+            server: $server,
+            headers: ['X-Report-Format' => ['pdf', 'text']],
+            body: '',
+        );
+    } finally {
+        $_SERVER = $previousServer;
+    }
+
+    expect($container->get(ServerRequestFactoryInterface::class)::class)->toBe(Slim\Psr7\Factory\ServerRequestFactory::class)
+        ->and($request)->toBeInstanceOf(Slim\Psr7\Request::class)
+        ->and($request->getUri())->toBeInstanceOf(Slim\Psr7\Uri::class)
+        ->and($request->getServerParams())->toBe($server)
+        ->and($request->getHeader('X-Report-Format'))->toBe(['pdf', 'text'])
+        ->and($request->getHeader('X-Report-Context'))->toBe([])
+        ->and($request->getCookieParams())->toBe([]);
+});

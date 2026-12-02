@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   integration:
-    uses: componenta/skeleton/.github/workflows/build-integration.yml@refactor/unified-application-build-2026-11-27
+    uses: componenta/skeleton/.github/workflows/build-integration.yml@52a628c4e246b899cba47417d62388e86fc7f659
     with:
       repository: ${{ github.repository }}
       revision: ${{ github.sha }}
