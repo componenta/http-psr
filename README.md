@@ -12,7 +12,7 @@ composer require componenta/http-psr componenta/http-psr-nyholm
 
 ## Configuration
 
-The request creator factory takes `Componenta\Config\ContainerValue` from `componenta/config ^4.1`. A mismatched PSR-17 service raises `InvalidContainerValueException` with the service ID.
+The request creator factory takes `Componenta\Config\ContainerValue` from `componenta/config ^4.1`. The factory calls `service()` for each PSR-17 dependency. A mismatch raises `InvalidContainerValueException` with the service ID.
 
 `Componenta\Http\ConfigProvider` registers `ServerRequestCreatorInterface`. It requires these PSR-17 services in the container:
 

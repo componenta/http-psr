@@ -21,15 +21,15 @@ class ConfigProvider extends \Componenta\Config\ConfigProvider
         return [
             ServerRequestCreatorInterface::class => static function (ContainerValue $container): ServerRequestCreatorInterface {
                 $factories = new ServerRequestFactories(
-                    $container->get(ServerRequestFactoryInterface::class),
-                    $container->get(UriFactoryInterface::class),
+                    $container->service(ServerRequestFactoryInterface::class),
+                    $container->service(UriFactoryInterface::class),
                 );
 
                 $creator = new ServerRequestCreator(
                     $factories,
                     $factories,
-                    $container->get(UploadedFileFactoryInterface::class),
-                    $container->get(StreamFactoryInterface::class),
+                    $container->service(UploadedFileFactoryInterface::class),
+                    $container->service(StreamFactoryInterface::class),
                 );
 
                 return new GlobalServerRequestCreator($creator);
