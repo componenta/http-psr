@@ -12,6 +12,8 @@ composer require componenta/http-psr componenta/http-psr-nyholm
 
 ## Конфигурация
 
+Фабрика серверных запросов принимает `Componenta\Config\ContainerValue` из `componenta/config ^4.1`. При неверном типе сервиса PSR-17 контейнер выдаёт `InvalidContainerValueException` с ID сервиса.
+
 `Componenta\Http\ConfigProvider` регистрирует `ServerRequestCreatorInterface`. Для этого в контейнере должны быть PSR-17 сервисы:
 
 - `ServerRequestFactoryInterface`
