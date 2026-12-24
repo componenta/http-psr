@@ -23,13 +23,14 @@ class ConfigProvider extends \Componenta\Config\ConfigProvider
                 $factories = new ServerRequestFactories(
                     $container->service(ServerRequestFactoryInterface::class),
                     $container->service(UriFactoryInterface::class),
+                    $container->service(StreamFactoryInterface::class),
                 );
 
                 $creator = new ServerRequestCreator(
                     $factories,
                     $factories,
                     $container->service(UploadedFileFactoryInterface::class),
-                    $container->service(StreamFactoryInterface::class),
+                    $factories,
                 );
 
                 return new GlobalServerRequestCreator($creator);

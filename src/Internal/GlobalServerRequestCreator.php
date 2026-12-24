@@ -8,33 +8,30 @@ use Nyholm\Psr7Server\ServerRequestCreatorInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamInterface;
 
-/** @internal Preserves string zero when SAPI headers must be read from server parameters. */
+/** @internal Applies the same incoming header rules to SAPI and explicit requests. */
 final readonly class GlobalServerRequestCreator implements ServerRequestCreatorInterface
 {
     public function __construct(private ServerRequestCreatorInterface $creator) {}
 
     public function fromGlobals(): ServerRequestInterface
     {
-        if (\function_exists('getallheaders')) {
-            return $this->creator->fromGlobals();
-        }
-
         /** @var array<string, mixed> $server SAPI server parameter names are strings. */
         $server = $_SERVER;
         $server['REQUEST_METHOD'] ??= 'GET';
-        $headers = self::getHeadersFromServer($server);
+        $headers = \function_exists('getallheaders') ? \getallheaders() : self::getHeadersFromServer($server);
         $post = null;
 
-        if ($server['REQUEST_METHOD'] === 'POST' && isset($headers['content-type'])) {
-            /** @var string $contentType */
-            $contentType = $headers['content-type'];
-            $mediaType = strtolower(trim(explode(';', $contentType, 2)[0]));
-            if (in_array($mediaType, ['application/x-www-form-urlencoded', 'multipart/form-data'], true)) {
-                $post = $_POST;
+        if ($server['REQUEST_METHOD'] === 'POST') {
+            $contentType = array_change_key_case($headers)['content-type'] ?? null;
+            if (is_string($contentType)) {
+                $mediaType = strtolower(trim(explode(';', $contentType, 2)[0]));
+                if (in_array($mediaType, ['application/x-www-form-urlencoded', 'multipart/form-data'], true)) {
+                    $post = $_POST;
+                }
             }
         }
 
-        return $this->creator->fromArrays($server, $headers, $_COOKIE, $_GET, $post, $_FILES, fopen('php://input', 'r') ?: null);
+        return $this->fromArrays($server, $headers, $_COOKIE, $_GET, $post, $_FILES, fopen('php://input', 'r') ?: null);
     }
 
     /**
@@ -55,7 +52,25 @@ final readonly class GlobalServerRequestCreator implements ServerRequestCreatorI
         array $files = [],
         $body = null,
     ): ServerRequestInterface {
-        return $this->creator->fromArrays($server, $headers, $cookie, $get, $post, $files, $body);
+        // PSR-17 already derives Host from the URI. Nyholm appends every
+        // supplied header, so apply the explicit field as a replacement.
+        $host = [];
+        foreach ($headers as $name => $value) {
+            if (is_string($name) && strcasecmp($name, 'Host') === 0) {
+                $host[$name] = $value;
+                unset($headers[$name]);
+            }
+        }
+        $request = $this->creator->fromArrays($server, $headers, $cookie, $get, $post, $files, $body);
+        if ($host !== []) {
+            $request = $request->withoutHeader('Host');
+            /** @var string|array<array-key, string> $value PSR-7 validates each supplied header value. */
+            foreach ($host as $name => $value) {
+                $request = $request->withAddedHeader($name, $value);
+            }
+        }
+
+        return $request;
     }
 
     /**

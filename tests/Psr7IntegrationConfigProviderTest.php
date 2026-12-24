@@ -96,7 +96,7 @@ it('builds an uploaded form request with the selected PSR-7 adapter', function (
                 'HTTP_HOST' => 'uploads.example.test:8443',
                 'HTTPS' => 'on',
             ],
-            headers: ['Content-Type' => 'multipart/form-data; boundary=example'],
+            headers: ['Content-Type' => 'multipart/form-data; boundary=example', 'hOsT' => 'uploads.example.test:8443'],
             cookie: ['session' => 'test-session'],
             get: ['album' => 'one'],
             post: ['title' => 'Archive'],
@@ -119,6 +119,7 @@ it('builds an uploaded form request with the selected PSR-7 adapter', function (
             ->and((string) $request->getUri())->toBe('https://uploads.example.test:8443/files?album=one')
             ->and($request->getServerParams()['SERVER_PORT'])->toBe('443')
             ->and($request->getServerParams()['HTTP_HOST'])->toBe('uploads.example.test:8443')
+            ->and($request->getHeader('Host'))->toBe(['uploads.example.test:8443'])
             ->and($request->getHeaderLine('Content-Type'))->toBe('multipart/form-data; boundary=example')
             ->and($request->getCookieParams())->toBe(['session' => 'test-session'])
             ->and($request->getQueryParams())->toBe(['album' => 'one'])
@@ -144,6 +145,67 @@ it('builds an uploaded form request with the selected PSR-7 adapter', function (
     'Slim' => [
         Componenta\Http\Psr7\Slim\ConfigProvider::class, Slim\Psr7\Request::class, Slim\Psr7\Uri::class,
     ],
+]);
+
+it('preserves one Host field and the parsed form when reading globals', function (): void {
+    $composition = (new ConfigFactory())->create(
+        new Environment([]), new ConfigProvider(), new Componenta\Http\Psr7\Nyholm\ConfigProvider(),
+    );
+    $creator = (new ContainerFactory())->create($composition->config, $composition->dependencies)
+        ->get(ServerRequestCreatorInterface::class);
+    $previous = [$_SERVER, $_POST, $_FILES];
+    try {
+        $_SERVER = [
+            'REQUEST_METHOD' => 'POST', 'REQUEST_URI' => '/files',
+            'HTTP_HOST' => 'shop.example.test:8443', 'HTTPS' => 'on',
+            'CONTENT_TYPE' => 'application/x-www-form-urlencoded; charset=UTF-8',
+            'HTTP_X_COUNT' => '0',
+        ];
+        $_POST = ['title' => 'Archive'];
+        $_FILES = [];
+        $request = $creator->fromGlobals();
+    } finally {
+        [$_SERVER, $_POST, $_FILES] = $previous;
+    }
+
+    expect($request->getHeader('Host'))->toBe(['shop.example.test:8443'])
+        ->and($request->getHeaderLine('X-Count'))->toBe('0')
+        ->and($request->getParsedBody())->toBe(['title' => 'Archive']);
+});
+
+it('distinguishes an unreadable upload from empty files and SAPI errors', function (string $provider): void {
+    $composition = (new ConfigFactory())->create(new Environment([]), new ConfigProvider(), new $provider());
+    $creator = (new ContainerFactory())->create($composition->config, $composition->dependencies)
+        ->get(ServerRequestCreatorInterface::class);
+    $server = ['REQUEST_METHOD' => 'POST', 'HTTP_HOST' => 'uploads.example.test'];
+    $path = tempnam(sys_get_temp_dir(), 'componenta-upload-');
+    expect($path)->toBeString();
+    $file = ['tmp_name' => $path, 'error' => UPLOAD_ERR_OK, 'size' => 0, 'name' => 'empty.txt', 'type' => 'text/plain'];
+    $empty = null;
+    try {
+        $uploads = $creator->fromArrays($server, files: [
+            'empty' => $file,
+            'missing' => ['tmp_name' => '', 'error' => UPLOAD_ERR_NO_FILE] + $file,
+            'partial' => ['tmp_name' => '', 'error' => UPLOAD_ERR_PARTIAL] + $file,
+        ])->getUploadedFiles();
+        $empty = $uploads['empty'];
+        expect($empty->getError())->toBe(UPLOAD_ERR_OK)
+            ->and((string) $empty->getStream())->toBe('')
+            ->and($uploads['missing']->getError())->toBe(UPLOAD_ERR_NO_FILE)
+            ->and($uploads['partial']->getError())->toBe(UPLOAD_ERR_PARTIAL);
+    } finally {
+        $empty?->getStream()->close();
+        unlink($path);
+    }
+
+    expect(fn () => $creator->fromArrays($server, files: [
+        'form' => ['document' => ['size' => 7] + $file],
+    ]))->toThrow(InvalidArgumentException::class);
+})->with([
+    Componenta\Http\Psr7\Diactoros\ConfigProvider::class,
+    Componenta\Http\Psr7\Guzzle\ConfigProvider::class,
+    Componenta\Http\Psr7\Nyholm\ConfigProvider::class,
+    Componenta\Http\Psr7\Slim\ConfigProvider::class,
 ]);
 
 it('builds a Slim request from explicit inputs independently of the current HTTP context', function (): void {

@@ -25,6 +25,12 @@ Concrete integration packages provide those aliases.
 
 `fromGlobals()` reads headers through `getallheaders()` when available. It preserves header values such as `0` when it falls back to `$_SERVER`.
 
+## Incoming fields and uploads
+
+In `fromArrays()` and `fromGlobals()`, an explicit `Host` replaces the field derived from the URI. This preserves the supplied port. Without an explicit field, the PSR-7 factory determines the host.
+
+An upload marked `UPLOAD_ERR_OK` requires a readable temporary file, which may be empty. A missing or unreadable file raises `InvalidArgumentException`. The creator preserves other PHP upload error codes and accepts existing PSR-7 uploaded files.
+
 ## Request-Aware Contracts
 
 `ServerRequestAwareInterface` declares a set-only property:

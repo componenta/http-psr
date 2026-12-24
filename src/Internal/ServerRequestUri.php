@@ -66,6 +66,7 @@ final readonly class ServerRequestUri implements UriInterface
         return new self($this->uri->withHost($host));
     }
 
+    /** @param mixed $port Nyholm also passes raw server parameters. */
     public function withPort(mixed $port): UriInterface
     {
         if (is_string($port) && preg_match('/\A[0-9]+\z/D', $port) === 1) {
