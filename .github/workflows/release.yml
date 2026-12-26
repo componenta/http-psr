@@ -10,6 +10,22 @@ permissions:
   contents: read
 
 jobs:
+  verify-php84:
+    if: startsWith(github.ref, 'refs/heads/audit/verified-') || startsWith(github.event.head_commit.message, 'Release v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+      - run: php -v
+      - run: composer install --working-dir=tests/runtime --no-dev --no-interaction --prefer-dist
+      - run: composer show --working-dir=tests/runtime
+      - run: composer check-platform-reqs --working-dir=tests/runtime --no-dev
+      - run: php tests/runtime/verify.php
+
   verify:
     if: startsWith(github.ref, 'refs/heads/audit/verified-') || startsWith(github.event.head_commit.message, 'Release v')
     runs-on: ubuntu-latest
@@ -40,7 +56,7 @@ jobs:
 
   publish:
     if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v')
-    needs: verify
+    needs: [verify, verify-php84]
     runs-on: ubuntu-latest
     permissions:
       contents: write

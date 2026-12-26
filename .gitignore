@@ -5,3 +5,4 @@
 vendor/
 .phpunit.cache/
 integration/composer.lock
+tests/runtime/composer.lock

@@ -1,0 +1,23 @@
+{
+    "name": "componenta/http-psr-runtime-test",
+    "description": "Production dependency check for HTTP PSR on the supported PHP floor",
+    "license": "MIT",
+    "type": "project",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../..",
+            "options": {
+                "symlink": false,
+                "versions": {
+                    "componenta/http-psr": "1.3.x-dev"
+                }
+            }
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "componenta/http-psr": "1.3.*@dev",
+        "nyholm/psr7": "^1.8"
+    }
+}
